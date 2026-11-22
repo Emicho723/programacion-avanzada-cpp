@@ -21,8 +21,9 @@
 //
 // En main(): agenda al paciente 501 desde las 8, al 502 desde las 8, al 503
 // desde las 16, al 504 desde las 16, y otra vez al 504 desde las 16,
-// imprimiendo cada hora asignada o "sin hora" (con has_value). Imprime el paciente de las 9 con *, y el de
-// las 12 con value_or(0). Dentro de un try, imprime pacienteEn(13).value();
+// imprimiendo cada hora asignada o "sin hora" (con has_value). Imprime el
+// paciente de las 9 con *, y el de las 12 con value_or(0). Dentro de un
+// try, imprime pacienteEn(13).value();
 // atrapa std::bad_optional_access por referencia constante e imprime "Nadie
 // a las 13". Cancela la cita de las 8 y agenda al 505 desde las 7. Usa los
 // textos de la salida esperada.
@@ -40,3 +41,144 @@
 // A las 12: 0
 // Nadie a las 13
 // Paciente 505: 8
+
+#include <iostream>
+#include <map>
+#include <optional>
+#include <stdexcept>
+
+// Clase AgendaDelConsultorio
+class AgendaDelConsultorio {
+private:
+    std::map<int, int> pacientePorHora;
+
+public:
+    // Busca el paciente de una hora
+    std::optional<int> pacienteEn(int hora) {
+        auto it = pacientePorHora.find(hora);
+
+        if (it == pacientePorHora.end()) {
+            return std::nullopt;
+        }
+
+        return it->second;
+    }
+
+    // Busca la primera hora libre desde una hora determinada
+    std::optional<int> primeraLibreDesde(int hora) {
+        if (hora < 8) {
+            hora = 8;
+        }
+
+        for (int h = hora; h <= 17; h++) {
+            if (pacientePorHora.find(h) == pacientePorHora.end()) {
+                return h;
+            }
+        }
+
+        return std::nullopt;
+    }
+
+    // Agenda un paciente en la primera hora disponible
+    std::optional<int> agendar(int paciente, int desde) {
+        std::optional<int> hora = primeraLibreDesde(desde);
+
+        if (!hora.has_value()) {
+            return std::nullopt;
+        }
+
+        pacientePorHora[*hora] = paciente;
+
+        return hora;
+    }
+
+    // Cancela una cita
+    bool cancelar(int hora) {
+        auto it = pacientePorHora.find(hora);
+
+        if (it == pacientePorHora.end()) {
+            return false;
+        }
+
+        pacientePorHora.erase(it);
+        return true;
+    }
+};
+
+int main() {
+    // Crear la agenda
+    AgendaDelConsultorio agenda;
+
+    // Agendar los pacientes
+    std::optional<int> hora501 = agenda.agendar(501, 8);
+    std::optional<int> hora502 = agenda.agendar(502, 8);
+    std::optional<int> hora503 = agenda.agendar(503, 16);
+    std::optional<int> hora504 = agenda.agendar(504, 16);
+    std::optional<int> hora504Otra = agenda.agendar(504, 16);
+
+    // Imprimir las horas asignadas
+    std::cout << "Paciente 501: ";
+    if (hora501.has_value()) {
+        std::cout << hora501.value() << std::endl;
+    } else {
+        std::cout << "sin hora" << std::endl;
+    }
+
+    std::cout << "Paciente 502: ";
+    if (hora502.has_value()) {
+        std::cout << hora502.value() << std::endl;
+    } else {
+        std::cout << "sin hora" << std::endl;
+    }
+
+    std::cout << "Paciente 503: ";
+    if (hora503.has_value()) {
+        std::cout << hora503.value() << std::endl;
+    } else {
+        std::cout << "sin hora" << std::endl;
+    }
+
+    std::cout << "Paciente 504: ";
+    if (hora504.has_value()) {
+        std::cout << hora504.value() << std::endl;
+    } else {
+        std::cout << "sin hora" << std::endl;
+    }
+
+    std::cout << "Paciente 504 otra vez: ";
+    if (hora504Otra.has_value()) {
+        std::cout << hora504Otra.value() << std::endl;
+    } else {
+        std::cout << "sin hora" << std::endl;
+    }
+
+    // Consultar los pacientes de las horas 9 y 12
+    std::cout << "A las 9: "
+              << *agenda.pacienteEn(9) << std::endl;
+
+    std::cout << "A las 12: "
+              << agenda.pacienteEn(12).value_or(0) << std::endl;
+
+    // Intentar obtener el paciente de las 13
+    try {
+        std::cout << agenda.pacienteEn(13).value() << std::endl;
+    }
+    catch (const std::bad_optional_access& e) {
+        std::cout << "Nadie a las 13" << std::endl;
+    }
+
+    // Cancelar la cita de las 8
+    agenda.cancelar(8);
+
+    // Agendar al paciente 505 desde las 7
+    std::optional<int> hora505 = agenda.agendar(505, 7);
+
+    std::cout << "Paciente 505: ";
+    if (hora505.has_value()) {
+        std::cout << hora505.value() << std::endl;
+    } else {
+        std::cout << "sin hora" << std::endl;
+    }
+
+    return 0;
+}

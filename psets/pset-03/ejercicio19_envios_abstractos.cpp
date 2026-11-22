@@ -33,3 +33,92 @@
 // Costo: 12
 // Costo: 2
 // El mas barato cuesta 6.5
+
+#include <iostream>
+
+// Clase base abstracta Envio
+class Envio {
+public:
+    // Destructor virtual
+    virtual ~Envio() {}
+
+    // Funcion virtual pura
+    virtual double costo() = 0;
+};
+
+// Clase EnvioNacional que hereda de Envio
+class EnvioNacional : public Envio {
+private:
+    double pesoKg;
+
+public:
+    // Constructor que asigna el peso
+    EnvioNacional(double peso) {
+        if (peso < 0) {
+            pesoKg = 0;
+        } else {
+            pesoKg = peso;
+        }
+    }
+
+    // Calcula el costo del envio nacional
+    double costo() override {
+        return 2 + 1.5 * pesoKg;
+    }
+};
+
+// Clase EnvioInternacional que hereda de Envio
+class EnvioInternacional : public Envio {
+private:
+    double pesoKg;
+
+public:
+    // Constructor que asigna el peso
+    EnvioInternacional(double peso) {
+        if (peso < 0) {
+            pesoKg = 0;
+        } else {
+            pesoKg = peso;
+        }
+    }
+
+    // Calcula el costo del envio internacional
+    double costo() override {
+        return 10 + 4 * pesoKg;
+    }
+};
+
+// Funcion que imprime el costo de un envio
+void imprimirCosto(Envio* envio) {
+    std::cout << "Costo: " << envio->costo() << std::endl;
+}
+
+// Funcion que devuelve el envio mas barato
+Envio* masBarato(Envio* a, Envio* b) {
+    if (a->costo() <= b->costo()) {
+        return a;
+    }
+
+    return b;
+}
+
+int main() {
+    // Crear los tres envios
+    EnvioNacional nacional(3);
+    EnvioInternacional internacional(0.5);
+    EnvioNacional nacionalNegativo(-4);
+
+    // Imprimir los costos de los tres envios
+    imprimirCosto(&nacional);
+    imprimirCosto(&internacional);
+    imprimirCosto(&nacionalNegativo);
+
+    // Buscar el envio mas barato
+    Envio* barato = masBarato(&nacional, &internacional);
+
+    // Imprimir el costo del envio mas barato
+    std::cout << "El mas barato cuesta "
+              << barato->costo() << std::endl;
+
+    return 0;
+}

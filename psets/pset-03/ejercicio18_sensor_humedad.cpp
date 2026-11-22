@@ -29,3 +29,64 @@
 // Lecturas liberadas
 // Sensor apagado
 // Fin del programa
+
+#include <iostream>
+#include <memory>
+
+// Clase base Sensor
+class Sensor {
+public:
+    // Destructor virtual
+    virtual ~Sensor() {
+        std::cout << "Sensor apagado" << std::endl;
+    }
+
+    // Devuelve el promedio
+    virtual double promedio() {
+        return 0;
+    }
+};
+
+// Clase SensorDeHumedad que hereda de Sensor
+class SensorDeHumedad : public Sensor {
+private:
+    double* lecturas;
+
+public:
+    // Constructor que reserva memoria para las tres lecturas
+    SensorDeHumedad(double a, double b, double c) {
+        lecturas = new double[3];
+
+        lecturas[0] = a;
+        lecturas[1] = b;
+        lecturas[2] = c;
+    }
+
+    // Destructor que libera la memoria
+    ~SensorDeHumedad() {
+        delete[] lecturas;
+        std::cout << "Lecturas liberadas" << std::endl;
+    }
+
+    // Calcula el promedio de las tres lecturas
+    double promedio() override {
+        return (lecturas[0] + lecturas[1] + lecturas[2]) / 3;
+    }
+};
+
+int main() {
+    // Crear un bloque para que el unique_ptr se destruya al salir
+    {
+        std::unique_ptr<Sensor> sensor =
+            std::make_unique<SensorDeHumedad>(60, 72, 81);
+
+        // Imprimir el promedio de humedad
+        std::cout << "Humedad promedio: "
+                  << sensor->promedio() << std::endl;
+    }
+
+    // Imprimir al finalizar el programa
+    std::cout << "Fin del programa" << std::endl;
+
+    return 0;
+}

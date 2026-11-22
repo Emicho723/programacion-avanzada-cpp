@@ -28,3 +28,115 @@
 // Promedio: 9812.38
 // Dias con meta: 5
 // Mejor racha: 2
+
+#include <iostream>
+#include <vector>
+
+// Clase HistorialDePasos
+class HistorialDePasos {
+private:
+    std::vector<int> pasos;
+
+public:
+    // Registra los pasos de un dia
+    bool registrar(int cantidad) {
+        if (cantidad < 0) {
+            return false;
+        }
+
+        pasos.push_back(cantidad);
+        return true;
+    }
+
+    // Devuelve la cantidad de dias registrados
+    int dias() {
+        return pasos.size();
+    }
+
+    // Calcula el promedio de pasos
+    double promedio() {
+        if (pasos.empty()) {
+            return 0;
+        }
+
+        double suma = 0;
+
+        for (int cantidad : pasos) {
+            suma += cantidad;
+        }
+
+        return suma / pasos.size();
+    }
+
+    // Cuenta los dias que llegaron a la meta
+    int diasSobreMeta(int meta) {
+        int contador = 0;
+
+        for (int cantidad : pasos) {
+            if (cantidad >= meta) {
+                contador++;
+            }
+        }
+
+        return contador;
+    }
+
+    // Calcula la mayor racha de dias seguidos que llegaron a la meta
+    int mejorRacha(int meta) {
+        int rachaActual = 0;
+        int mejor = 0;
+
+        for (int cantidad : pasos) {
+            if (cantidad >= meta) {
+                rachaActual++;
+
+                if (rachaActual > mejor) {
+                    mejor = rachaActual;
+                }
+            } else {
+                rachaActual = 0;
+            }
+        }
+
+        return mejor;
+    }
+};
+
+int main() {
+    // Crear el historial
+    HistorialDePasos historial;
+
+    // Registrar los pasos de cada dia
+    historial.registrar(8000);
+    historial.registrar(12000);
+    historial.registrar(10500);
+
+    // Intentar registrar una cantidad negativa
+    std::cout << "Registrar -50: "
+              << historial.registrar(-50) << std::endl;
+
+    // Continuar registrando los pasos
+    historial.registrar(4000);
+    historial.registrar(11000);
+    historial.registrar(13000);
+    historial.registrar(9999);
+    historial.registrar(10000);
+
+    // Establecer la meta de pasos
+    int meta = 10000;
+
+    // Imprimir los resultados
+    std::cout << "Dias registrados: "
+              << historial.dias() << std::endl;
+
+    std::cout << "Promedio: "
+              << historial.promedio() << std::endl;
+
+    std::cout << "Dias con meta: "
+              << historial.diasSobreMeta(meta) << std::endl;
+
+    std::cout << "Mejor racha: "
+              << historial.mejorRacha(meta) << std::endl;
+
+    return 0;
+}

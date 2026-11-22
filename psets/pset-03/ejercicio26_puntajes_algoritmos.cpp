@@ -39,3 +39,123 @@
 // Podio: 100 100 91
 // Vacio, mejor: 0
 // Vacio, promedio: 0
+
+#include <iostream>
+#include <vector>
+#include <algorithm>
+#include <numeric>
+
+// Busca la posicion del primer puntaje perfecto
+int posicionDelPrimerPerfecto(std::vector<int> puntajes) {
+    auto it = std::find(puntajes.begin(), puntajes.end(), 100);
+
+    if (it == puntajes.end()) {
+        return -1;
+    }
+
+    return it - puntajes.begin();
+}
+
+// Cuenta los puntajes mayores o iguales al minimo
+int aprobados(std::vector<int> puntajes, int minimo) {
+    return std::count_if(puntajes.begin(), puntajes.end(),
+        [minimo](int nota) {
+            return nota >= minimo;
+        });
+}
+
+// Busca el puntaje mas alto
+int mejor(std::vector<int> puntajes) {
+    if (puntajes.empty()) {
+        return 0;
+    }
+
+    auto it = std::max_element(puntajes.begin(), puntajes.end());
+
+    return *it;
+}
+
+// Calcula el promedio de los puntajes
+double promedio(std::vector<int> puntajes) {
+    if (puntajes.empty()) {
+        return 0;
+    }
+
+    double suma = std::accumulate(
+        puntajes.begin(), puntajes.end(), 0.0);
+
+    return suma / puntajes.size();
+}
+
+// Busca el primer puntaje menor que el limite
+int primeroBajo(std::vector<int> puntajes, int limite) {
+    auto it = std::find_if(puntajes.begin(), puntajes.end(),
+        [limite](int nota) {
+            return nota < limite;
+        });
+
+    if (it == puntajes.end()) {
+        return -1;
+    }
+
+    return *it;
+}
+
+// Ordena los puntajes y devuelve los tres primeros
+std::vector<int> podio(std::vector<int> puntajes) {
+    std::sort(puntajes.begin(), puntajes.end(),
+        [](int a, int b) {
+            return a > b;
+        });
+
+    if (puntajes.size() > 3) {
+        puntajes.resize(3);
+    }
+
+    return puntajes;
+}
+
+int main() {
+    // Crear el vector de puntajes
+    std::vector<int> puntajes = {72, 100, 45, 88, 100, 59, 91, 64};
+
+    // Imprimir la posicion del primer perfecto
+    std::cout << "Primer perfecto en la posicion: "
+              << posicionDelPrimerPerfecto(puntajes) << std::endl;
+
+    // Imprimir la cantidad de aprobados
+    std::cout << "Aprobados con 70: "
+              << aprobados(puntajes, 70) << std::endl;
+
+    // Imprimir el mejor puntaje
+    std::cout << "Mejor: "
+              << mejor(puntajes) << std::endl;
+
+    // Imprimir el promedio
+    std::cout << "Promedio: "
+              << promedio(puntajes) << std::endl;
+
+    // Imprimir el primer puntaje bajo
+    std::cout << "Primero bajo 60: "
+              << primeroBajo(puntajes, 60) << std::endl;
+
+    // Imprimir el podio
+    std::vector<int> primeros = podio(puntajes);
+
+    std::cout << "Podio: ";
+    for (int nota : primeros) {
+        std::cout << nota << " ";
+    }
+    std::cout << std::endl;
+
+    // Probar las funciones con un vector vacio
+    std::vector<int> vacio;
+
+    std::cout << "Vacio, mejor: "
+              << mejor(vacio) << std::endl;
+
+    std::cout << "Vacio, promedio: "
+              << promedio(vacio) << std::endl;
+
+    return 0;
+}

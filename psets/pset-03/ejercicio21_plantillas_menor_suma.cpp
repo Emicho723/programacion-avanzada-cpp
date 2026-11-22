@@ -34,3 +34,98 @@
 // Intercambio de enteros: 7 3
 // Intercambio de decimales: 9.5 1.5
 // Menor de 5, 2.5 y 4: 2.5
+
+#include <iostream>
+
+// Plantilla que devuelve el menor de tres valores
+template <typename T>
+T menorDeTres(T a, T b, T c) {
+    T menor = a;
+
+    if (b < menor) {
+        menor = b;
+    }
+
+    if (c < menor) {
+        menor = c;
+    }
+
+    return menor;
+}
+
+// Plantilla que suma los valores de un arreglo
+template <typename T>
+T sumarArreglo(T valores[], int cantidad) {
+    if (cantidad == 0) {
+        return T();
+    }
+
+    T suma = valores[0];
+
+    for (int i = 1; i < cantidad; i++) {
+        suma = suma + valores[i];
+    }
+
+    return suma;
+}
+
+// Plantilla que intercambia dos valores usando punteros
+template <typename T>
+void intercambiar(T* a, T* b) {
+    T auxiliar = *a;
+    *a = *b;
+    *b = auxiliar;
+}
+
+int main() {
+    // Probar menorDeTres con enteros
+    std::cout << "Menor de 14, 9 y 30: "
+              << menorDeTres(14, 9, 30) << std::endl;
+
+    // Probar menorDeTres con decimales
+    std::cout << "Menor de 0.75, 1.5 y 0.25: "
+              << menorDeTres(0.75, 1.5, 0.25) << std::endl;
+
+    // Probar menorDeTres con caracteres
+    std::cout << "Menor de q, c y x: "
+              << menorDeTres('q', 'c', 'x') << std::endl;
+
+    // Crear el arreglo de enteros
+    int enteros[] = {4, 8, 15, 16, 23, 42};
+
+    // Crear el arreglo de decimales
+    double decimales[] = {1.5, 2.25, 0.25};
+
+    // Sumar los elementos de los arreglos
+    std::cout << "Suma de enteros: "
+              << sumarArreglo(enteros, 6) << std::endl;
+
+    std::cout << "Suma de decimales: "
+              << sumarArreglo(decimales, 3) << std::endl;
+
+    // Crear dos variables enteras
+    int a = 3;
+    int b = 7;
+
+    // Intercambiar los valores
+    intercambiar(&a, &b);
+
+    std::cout << "Intercambio de enteros: "
+              << a << " " << b << std::endl;
+
+    // Crear dos variables decimales
+    double x = 1.5;
+    double y = 9.5;
+
+    // Intercambiar los valores
+    intercambiar(&x, &y);
+
+    std::cout << "Intercambio de decimales: "
+              << x << " " << y << std::endl;
+
+    // Probar menorDeTres mezclando int y double
+    std::cout << "Menor de 5, 2.5 y 4: "
+              << menorDeTres<double>(5, 2.5, 4) << std::endl;
+
+    return 0;
+}

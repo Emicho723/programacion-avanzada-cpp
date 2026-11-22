@@ -6,8 +6,8 @@
 // Disena la clase Gimnasio, con dos atributos privados:
 // - std::vector<int> cuposPorHorario, que el constructor llena con
 //   {12, 0, 6, 20, 3} (horarios 0 a 4).
-// - std::map<int, double> precioPorPlan, que el constructor llena con el
-//   plan 1 a 30, el plan 2 a 45 y el plan 3 a 60.
+// - std::map<int, double> precioPorPlan, que el constructor llena con
+//   el plan 1 a 30, el plan 2 a 45 y el plan 3 a 60.
 // Metodos:
 // - int cuposEn(int horario): con at(); lanza std::out_of_range si el
 //   horario no existe.
@@ -46,3 +46,98 @@
 // Rechazada: sin cupos
 // Cupos en el horario 0: 8
 // Cupos en el horario 2: 0
+
+#include <iostream>
+#include <vector>
+#include <map>
+#include <stdexcept>
+
+// Clase Gimnasio
+class Gimnasio {
+private:
+    std::vector<int> cuposPorHorario;
+    std::map<int, double> precioPorPlan;
+
+public:
+    // Constructor: inicializa los cupos y precios
+    Gimnasio() {
+        cuposPorHorario = {12, 0, 6, 20, 3};
+
+        precioPorPlan[1] = 30;
+        precioPorPlan[2] = 45;
+        precioPorPlan[3] = 60;
+    }
+
+    // Devuelve los cupos de un horario
+    int cuposEn(int horario) {
+        return cuposPorHorario.at(horario);
+    }
+
+    // Devuelve el precio de un plan
+    double precioDe(int plan) {
+        return precioPorPlan.at(plan);
+    }
+
+    // Realiza la inscripcion de las personas
+    double inscribir(int horario, int plan, int personas) {
+        int cupos = cuposEn(horario);
+        double precio = precioDe(plan);
+
+        if (personas <= 0) {
+            throw std::invalid_argument("personas no positivas");
+        }
+
+        if (personas > cupos) {
+            throw std::runtime_error("sin cupos");
+        }
+
+        cuposPorHorario.at(horario) -= personas;
+
+        return personas * precio;
+    }
+};
+
+// Atiende una solicitud de inscripcion
+void atender(Gimnasio* gimnasio, int horario, int plan, int personas) {
+    try {
+        double total = gimnasio->inscribir(horario, plan, personas);
+
+        std::cout << "Inscritas " << personas
+                  << " personas, total " << total << std::endl;
+    }
+    catch (const std::out_of_range& e) {
+        std::cout << "Rechazada: horario o plan inexistente" << std::endl;
+    }
+    catch (const std::invalid_argument& e) {
+        std::cout << "Rechazada: " << e.what() << std::endl;
+    }
+    catch (const std::runtime_error& e) {
+        std::cout << "Rechazada: " << e.what() << std::endl;
+    }
+    catch (const std::exception& e) {
+        std::cout << "Rechazada: error inesperado" << std::endl;
+    }
+}
+
+int main() {
+    // Crear el gimnasio
+    Gimnasio gimnasio;
+
+    // Atender las solicitudes de inscripcion
+    atender(&gimnasio, 0, 2, 4);
+    atender(&gimnasio, 1, 1, 1);
+    atender(&gimnasio, 9, 1, 1);
+    atender(&gimnasio, 3, 5, 2);
+    atender(&gimnasio, 2, 3, -1);
+    atender(&gimnasio, 2, 3, 6);
+    atender(&gimnasio, 2, 3, 1);
+
+    // Imprimir los cupos restantes
+    std::cout << "Cupos en el horario 0: "
+              << gimnasio.cuposEn(0) << std::endl;
+
+    std::cout << "Cupos en el horario 2: "
+              << gimnasio.cuposEn(2) << std::endl;
+
+    return 0;
+}

@@ -71,3 +71,271 @@
 // Precio del 310: 6
 // Precio del 999: no existe
 // Mayor precio final: 8
+
+#include <iostream>
+#include <vector>
+#include <memory>
+#include <algorithm>
+#include <numeric>
+#include <optional>
+#include <stdexcept>
+#include <utility>
+
+// Clase abstracta Producto
+class Producto {
+private:
+    int codigo;
+    double precio;
+
+public:
+    // Asigna el codigo y el precio
+    void setDatos(int c, double p) {
+        codigo = c;
+        precio = p;
+    }
+
+    // Devuelve el codigo
+    int getCodigo() {
+        return codigo;
+    }
+
+    // Devuelve el precio
+    double getPrecio() {
+        return precio;
+    }
+
+    // Destructor virtual
+    virtual ~Producto() {}
+
+    // Calcula el precio final
+    virtual double precioFinal() = 0;
+};
+
+// Producto normal
+class ProductoNormal : public Producto {
+public:
+    // Constructor
+    ProductoNormal(int codigo, double precio) {
+        setDatos(codigo, precio);
+    }
+
+    // Devuelve el precio sin cambios
+    double precioFinal() override {
+        return getPrecio();
+    }
+};
+
+// Producto con descuento
+class ProductoEnOferta : public Producto {
+private:
+    double porcentaje;
+
+public:
+    // Constructor
+    ProductoEnOferta(int codigo, double precio, double porcentaje) {
+        setDatos(codigo, precio);
+        this->porcentaje = porcentaje;
+    }
+
+    // Calcula el precio con descuento
+    double precioFinal() override {
+        return getPrecio() * (1 - porcentaje / 100);
+    }
+};
+
+// Producto vendido por peso
+class ProductoPorPeso : public Producto {
+private:
+    double kilos;
+
+public:
+    // Constructor
+    ProductoPorPeso(int codigo, double precioPorKilo, double kilos) {
+        setDatos(codigo, precioPorKilo);
+        this->kilos = kilos;
+    }
+
+    // Calcula el precio segun los kilos
+    double precioFinal() override {
+        return getPrecio() * kilos;
+    }
+};
+
+// Plantilla que devuelve el mayor valor
+template <typename T>
+T mayorDe(std::vector<T> valores) {
+    if (valores.empty()) {
+        return T();
+    }
+
+    auto it = std::max_element(valores.begin(), valores.end());
+
+    return *it;
+}
+
+// Clase Tienda
+class Tienda {
+private:
+    std::vector<std::unique_ptr<Producto>> productos;
+
+public:
+    // Agrega un producto a la tienda
+    void agregar(std::unique_ptr<Producto> producto) {
+        // Verificar que el precio sea positivo
+        if (producto->getPrecio() <= 0) {
+            throw std::invalid_argument("precio no positivo");
+        }
+
+        // Verificar que no exista otro producto con el mismo codigo
+        for (int i = 0; i < productos.size(); i++) {
+            if (productos[i]->getCodigo() == producto->getCodigo()) {
+                throw std::invalid_argument("codigo repetido");
+            }
+        }
+
+        // Agregar el producto al vector
+        productos.push_back(std::move(producto));
+    }
+
+    // Devuelve la cantidad de productos
+    int cantidad() {
+        return productos.size();
+    }
+
+    // Busca el precio final de un producto
+    std::optional<double> precioDe(int codigo) {
+        for (int i = 0; i < productos.size(); i++) {
+            if (productos[i]->getCodigo() == codigo) {
+                return productos[i]->precioFinal();
+            }
+        }
+
+        return std::nullopt;
+    }
+
+    // Devuelve un vector con los precios finales
+    std::vector<double> preciosFinales() {
+        std::vector<double> precios;
+
+        for (int i = 0; i < productos.size(); i++) {
+            precios.push_back(productos[i]->precioFinal());
+        }
+
+        return precios;
+    }
+
+    // Calcula el total de todos los productos
+    double total() {
+        std::vector<double> precios = preciosFinales();
+
+        return std::accumulate(precios.begin(), precios.end(), 0.0);
+    }
+
+    // Cuenta los productos que cuestan menos que el limite
+    int cuantosBajo(double limite) {
+        std::vector<double> precios = preciosFinales();
+
+        return std::count_if(precios.begin(), precios.end(),
+            [limite](double precio) {
+                return precio < limite;
+            });
+    }
+
+    // Busca el codigo del producto mas caro
+    std::optional<int> codigoMasCaro() {
+        if (productos.empty()) {
+            return std::nullopt;
+        }
+
+        auto it = std::max_element(
+            productos.begin(), productos.end(),
+            [](const std::unique_ptr<Producto>& a,
+               const std::unique_ptr<Producto>& b) {
+                return a->precioFinal() < b->precioFinal();
+            }
+        );
+
+        return (*it)->getCodigo();
+    }
+};
+
+int main() {
+    // Crear la tienda
+    Tienda tienda;
+
+    // Agregar un producto normal
+    try {
+        tienda.agregar(std::make_unique<ProductoNormal>(101, 2.5));
+    }
+    catch (const std::invalid_argument& e) {
+        std::cout << "No se agrego: " << e.what() << std::endl;
+    }
+
+    // Agregar un producto en oferta
+    try {
+        tienda.agregar(std::make_unique<ProductoEnOferta>(205, 10, 20));
+    }
+    catch (const std::invalid_argument& e) {
+        std::cout << "No se agrego: " << e.what() << std::endl;
+    }
+
+    // Agregar un producto por peso
+    try {
+        tienda.agregar(std::make_unique<ProductoPorPeso>(310, 4, 1.5));
+    }
+    catch (const std::invalid_argument& e) {
+        std::cout << "No se agrego: " << e.what() << std::endl;
+    }
+
+    // Intentar agregar un producto con codigo repetido
+    try {
+        tienda.agregar(std::make_unique<ProductoNormal>(101, 3));
+    }
+    catch (const std::invalid_argument& e) {
+        std::cout << "No se agrego: " << e.what() << std::endl;
+    }
+
+    // Intentar agregar un producto con precio no positivo
+    try {
+        tienda.agregar(std::make_unique<ProductoNormal>(400, 0));
+    }
+    catch (const std::invalid_argument& e) {
+        std::cout << "No se agrego: " << e.what() << std::endl;
+    }
+
+    // Imprimir la cantidad de productos
+    std::cout << "Productos: "
+              << tienda.cantidad() << std::endl;
+
+    // Imprimir el total
+    std::cout << "Total: "
+              << tienda.total() << std::endl;
+
+    // Imprimir cuantos cuestan menos de 7
+    std::cout << "Cuestan menos de 7: "
+              << tienda.cuantosBajo(7) << std::endl;
+
+    // Imprimir el codigo del producto mas caro
+    std::cout << "Mas caro: "
+              << *tienda.codigoMasCaro() << std::endl;
+
+    // Imprimir el precio del producto 310
+    std::cout << "Precio del 310: "
+              << tienda.precioDe(310).value_or(0) << std::endl;
+
+    // Imprimir el precio del producto 999
+    std::optional<double> precio999 = tienda.precioDe(999);
+
+    std::cout << "Precio del 999: ";
+    if (precio999.has_value()) {
+        std::cout << precio999.value() << std::endl;
+    } else {
+        std::cout << "no existe" << std::endl;
+    }
+
+    // Imprimir el mayor precio final
+    std::cout << "Mayor precio final: "
+              << mayorDe(tienda.preciosFinales()) << std::endl;
+
+    return 0;
+}

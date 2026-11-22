@@ -37,3 +37,111 @@
 // Vehiculo 2 paga: 4
 // Vehiculo 3 paga: 2
 // Recaudacion: 15
+
+#include <iostream>
+
+// Clase base Vehiculo
+class Vehiculo {
+private:
+    double tarifaBase;
+
+public:
+    // Constructor que inicia la tarifa en 0
+    Vehiculo() {
+        tarifaBase = 0;
+    }
+
+    // Asigna la tarifa base
+    void setTarifaBase(double t) {
+        tarifaBase = t;
+    }
+
+    // Devuelve la tarifa base
+    double getTarifaBase() {
+        return tarifaBase;
+    }
+
+    // Destructor virtual
+    virtual ~Vehiculo() {}
+
+    // Devuelve el peaje del vehiculo
+    virtual double peaje() {
+        return tarifaBase;
+    }
+};
+
+// Clase Camion que hereda de Vehiculo
+class Camion : public Vehiculo {
+private:
+    int ejes;
+
+public:
+    // Constructor que asigna la tarifa y los ejes
+    Camion(double tarifa, int e) {
+        setTarifaBase(tarifa);
+        ejes = e;
+    }
+
+    // Calcula el peaje del camion
+    double peaje() override {
+        return getTarifaBase() + 1.5 * ejes;
+    }
+};
+
+// Clase Bus que hereda de Vehiculo
+class Bus : public Vehiculo {
+private:
+    int pasajeros;
+
+public:
+    // Constructor que asigna la tarifa y los pasajeros
+    Bus(double tarifa, int p) {
+        setTarifaBase(tarifa);
+        pasajeros = p;
+    }
+
+    // Calcula el peaje del bus
+    double peaje() override {
+        if (pasajeros > 30) {
+            return getTarifaBase() * 2;
+        }
+
+        return getTarifaBase();
+    }
+};
+
+// Funcion que calcula la recaudacion total
+double recaudacion(Vehiculo* fila[], int cantidad) {
+    double total = 0;
+
+    // Recorre el arreglo y suma los peajes
+    for (int i = 0; i < cantidad; i++) {
+        total += fila[i]->peaje();
+    }
+
+    return total;
+}
+
+int main() {
+    // Crear los vehiculos
+    Vehiculo v;
+    v.setTarifaBase(1);
+
+    Camion c(2, 4);
+    Bus b1(2, 45);
+    Bus b2(2, 12);
+
+    // Crear el arreglo de punteros a Vehiculo
+    Vehiculo* fila[4] = {&v, &c, &b1, &b2};
+
+    // Imprimir el peaje de cada vehiculo
+    for (int i = 0; i < 4; i++) {
+        std::cout << "Vehiculo " << i << " paga: "
+                  << fila[i]->peaje() << std::endl;
+    }
+
+    // Imprimir la recaudacion total
+    std::cout << "Recaudacion: " << recaudacion(fila, 4) << std::endl;
+
+    return 0;
+}

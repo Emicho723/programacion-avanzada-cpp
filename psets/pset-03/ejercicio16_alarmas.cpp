@@ -35,3 +35,101 @@
 // Incendio directa, prioridad: 3
 // Intrusion por puntero, aviso: 36
 // Alarma comun por puntero, aviso: 10
+
+#include <iostream>
+
+// Clase base Alarma
+class Alarma {
+public:
+    // Destructor virtual
+    virtual ~Alarma() {}
+
+    // Devuelve los segundos de aviso
+    virtual int segundosDeAviso() {
+        return 10;
+    }
+
+    // Devuelve la prioridad
+    int prioridad() {
+        return 1;
+    }
+};
+
+// Clase AlarmaDeIncendio que hereda de Alarma
+class AlarmaDeIncendio : public Alarma {
+private:
+    int pisos;
+
+public:
+    // Constructor que asigna los pisos
+    AlarmaDeIncendio(int p) {
+        pisos = p;
+    }
+
+    // Sobrescribe el metodo segundosDeAviso
+    int segundosDeAviso() override {
+        return pisos * 15;
+    }
+
+    // Metodo prioridad propio de AlarmaDeIncendio
+    int prioridad() {
+        return 3;
+    }
+};
+
+// Clase AlarmaDeIntrusion que hereda de Alarma
+class AlarmaDeIntrusion : public Alarma {
+private:
+    int sensores;
+
+public:
+    // Constructor que asigna los sensores
+    AlarmaDeIntrusion(int s) {
+        sensores = s;
+    }
+
+    // Sobrescribe el metodo segundosDeAviso
+    int segundosDeAviso() override {
+        return sensores * 4;
+    }
+};
+
+int main() {
+    // Crear las alarmas
+    AlarmaDeIncendio incendio(4);
+    AlarmaDeIntrusion intrusion(9);
+
+    // Crear un puntero que apunta a la alarma de incendio
+    Alarma* alarma = &incendio;
+
+    // Imprimir los segundos de aviso
+    std::cout << "Incendio por puntero, aviso: "
+              << alarma->segundosDeAviso() << std::endl;
+
+    // Imprimir la prioridad a traves del puntero
+    std::cout << "Incendio por puntero, prioridad: "
+              << alarma->prioridad() << std::endl;
+
+    // Imprimir la prioridad directamente desde el objeto
+    std::cout << "Incendio directa, prioridad: "
+              << incendio.prioridad() << std::endl;
+
+    // Cambiar el puntero para que apunte a la alarma de intrusion
+    alarma = &intrusion;
+
+    // Imprimir los segundos de aviso de intrusion
+    std::cout << "Intrusion por puntero, aviso: "
+              << alarma->segundosDeAviso() << std::endl;
+
+    // Crear una alarma comun
+    Alarma comun;
+
+    // Apuntar a la alarma comun
+    alarma = &comun;
+
+    // Imprimir los segundos de aviso de la alarma comun
+    std::cout << "Alarma comun por puntero, aviso: "
+              << alarma->segundosDeAviso() << std::endl;
+
+    return 0;
+}

@@ -34,3 +34,106 @@
 // La 33 ya sono: 0
 // Suena: 22
 // Suena: 33
+
+#include <iostream>
+#include <list>
+#include <set>
+
+// Clase ListaDeReproduccion
+class ListaDeReproduccion {
+private:
+    std::list<int> pendientes;
+    std::set<int> reproducidas;
+
+public:
+    // Agrega una cancion al final de la lista
+    void agregarAlFinal(int id) {
+        pendientes.push_back(id);
+    }
+
+    // Agrega una cancion al principio de la lista
+    void agregarSiguiente(int id) {
+        pendientes.push_front(id);
+    }
+
+    // Reproduce la primera cancion pendiente
+    int reproducir() {
+        if (pendientes.empty()) {
+            return -1;
+        }
+
+        int id = pendientes.front();
+
+        pendientes.pop_front();
+        reproducidas.insert(id);
+
+        return id;
+    }
+
+    // Verifica si una cancion ya fue reproducida
+    bool yaSono(int id) {
+        return reproducidas.find(id) != reproducidas.end();
+    }
+
+    // Elimina todas las apariciones de un id de la lista
+    int quitarTodas(int id) {
+        int contador = 0;
+
+        auto it = pendientes.begin();
+
+        while (it != pendientes.end()) {
+            if (*it == id) {
+                it = pendientes.erase(it);
+                contador++;
+            } else {
+                it++;
+            }
+        }
+
+        return contador;
+    }
+
+    // Devuelve la cantidad de canciones pendientes
+    int pendientesPorSonar() {
+        return pendientes.size();
+    }
+};
+
+int main() {
+    // Crear la lista de reproduccion
+    ListaDeReproduccion lista;
+
+    // Agregar canciones al final
+    lista.agregarAlFinal(11);
+    lista.agregarAlFinal(22);
+    lista.agregarAlFinal(11);
+    lista.agregarAlFinal(33);
+
+    // Agregar la cancion 44 como siguiente
+    lista.agregarSiguiente(44);
+
+    // Reproducir las dos primeras canciones
+    std::cout << "Suena: " << lista.reproducir() << std::endl;
+    std::cout << "Suena: " << lista.reproducir() << std::endl;
+
+    // Quitar todas las apariciones de la cancion 11
+    std::cout << "Quitadas: "
+              << lista.quitarTodas(11) << std::endl;
+
+    // Imprimir las canciones pendientes
+    std::cout << "Pendientes: "
+              << lista.pendientesPorSonar() << std::endl;
+
+    // Verificar si las canciones ya sonaron
+    std::cout << "La 44 ya sono: "
+              << lista.yaSono(44) << std::endl;
+
+    std::cout << "La 33 ya sono: "
+              << lista.yaSono(33) << std::endl;
+
+    // Reproducir las dos canciones restantes
+    std::cout << "Suena: " << lista.reproducir() << std::endl;
+    std::cout << "Suena: " << lista.reproducir() << std::endl;
+
+    return 0;
+}

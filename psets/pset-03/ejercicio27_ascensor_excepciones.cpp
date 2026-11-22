@@ -38,3 +38,118 @@
 // Fuera de rango: piso inexistente
 // Error: peso no positivo
 // Piso 4, carga 295
+
+#include <iostream>
+#include <stdexcept>
+
+// Clase Ascensor
+class Ascensor {
+private:
+    int pisoActual;
+    double cargaKg;
+
+public:
+    // Constructor: empieza en el piso 0 y sin carga
+    Ascensor() {
+        pisoActual = 0;
+        cargaKg = 0;
+    }
+
+    // Sube una persona al ascensor
+    void subirPersona(double kg) {
+        if (kg <= 0) {
+            throw std::invalid_argument("peso no positivo");
+        }
+
+        if (cargaKg + kg > 450) {
+            throw std::runtime_error("sobrecarga");
+        }
+
+        cargaKg += kg;
+    }
+
+    // Baja una persona del ascensor
+    void bajarPersona(double kg) {
+        if (kg <= 0) {
+            throw std::invalid_argument("peso no positivo");
+        }
+
+        if (kg > cargaKg) {
+            throw std::runtime_error("no hay tanto peso a bordo");
+        }
+
+        cargaKg -= kg;
+    }
+
+    // Cambia el piso del ascensor
+    void irA(int piso) {
+        if (piso < 0 || piso > 10) {
+            throw std::out_of_range("piso inexistente");
+        }
+
+        pisoActual = piso;
+    }
+
+    // Devuelve el piso actual
+    int getPiso() {
+        return pisoActual;
+    }
+
+    // Devuelve la carga actual
+    double getCarga() {
+        return cargaKg;
+    }
+};
+
+int main() {
+    // Crear el ascensor
+    Ascensor ascensor;
+
+    // 1. Subir tres personas
+    try {
+        ascensor.subirPersona(80);
+        ascensor.subirPersona(95);
+        ascensor.subirPersona(120);
+
+        std::cout << "Carga: " << ascensor.getCarga() << std::endl;
+    }
+    catch (const std::exception& e) {
+        std::cout << "Error: " << e.what() << std::endl;
+    }
+
+    // 2. Intentar subir 200 kg y despues ir al piso 7
+    try {
+        ascensor.subirPersona(200);
+        ascensor.irA(7);
+    }
+    catch (const std::runtime_error& e) {
+        std::cout << "No se pudo: " << e.what() << std::endl;
+    }
+
+    // Imprimir el piso actual
+    std::cout << "Piso actual: " << ascensor.getPiso() << std::endl;
+
+    // 3. Intentar ir a un piso inexistente
+    try {
+        ascensor.irA(12);
+    }
+    catch (const std::out_of_range& e) {
+        std::cout << "Fuera de rango: " << e.what() << std::endl;
+    }
+
+    // 4. Intentar bajar una persona con peso negativo
+    try {
+        ascensor.bajarPersona(-60);
+    }
+    catch (const std::exception& e) {
+        std::cout << "Error: " << e.what() << std::endl;
+    }
+
+    // 5. Ir al piso 4 e imprimir los datos
+    ascensor.irA(4);
+
+    std::cout << "Piso " << ascensor.getPiso()
+              << ", carga " << ascensor.getCarga() << std::endl;
+
+    return 0;
+}
