@@ -1,135 +1,181 @@
 #pragma once
 
+#include <atomic>
 #include <map>
-#include <memory>
+#include <mutex>
 #include <optional>
 #include <stdexcept>
+#include <vector>
 
-// Laboratorio Integrador II: el catalogo de la cafeteria del campus.
+// Laboratorio Integrador II: los pedidos de la cafeteria del campus.
 //
-// Cada producto sabe calcular su precio. El catalogo los guarda a traves de
-// la base, y los dos cocineros lo consultan al mismo tiempo.
+// Tres cajas dejan pedidos en una cola al mismo tiempo. Despues, dos
+// cocineros sacan pedidos de la cola al mismo tiempo, descuentan el
+// inventario, registran cada venta y anotan el resultado. Cada clase de este
+// archivo la usan varios hilos a la vez.
 
-class Producto {
-public:
-    virtual ~Producto() {}
-
-    void setCodigo(int nuevoCodigo) {
-        codigo = nuevoCodigo;
-    }
-
-    int getCodigo() {
-        return codigo;
-    }
-
-    virtual double precio() = 0;
-
-private:
-    int codigo;
+struct Pedido {
+    int id;
+    int producto;
+    int cantidad;
 };
 
-// Una bebida grande cuesta una vez y media su precio base.
-class Bebida : public Producto {
-public:
-    Bebida() {
-        setCodigo(0);
-        precioBase = 0;
-        grande = false;
-    }
-
-    void setDatos(int codigo, double base, bool esGrande) {
-        setCodigo(codigo);
-        precioBase = base;
-        grande = esGrande;
-    }
-
-    double precio() override {
-        // TODO 1: una bebida grande cuesta una vez y media su precio base;
-        // una chica, su precio base.
-        return grande ? precioBase * 1.5 : precioBase;
-    }
-
-private:
-    double precioBase;
-    bool grande;
+struct Venta {
+    int id;
+    int producto;
+    int cantidad;
+    double total;
 };
 
-class Plato : public Producto {
+// Una cola que pueden usar varios hilos a la vez.
+//
+// TODO 3: hoy la cola solo guarda Pedido. main la usa como
+// ColaSegura<Pedido> y las pruebas como ColaSegura<int> y
+// ColaSegura<double>: conviertela en una plantilla de clase. Hasta que lo
+// hagas, el proyecto no compila.
+template <typename T>
+class ColaSegura {
 public:
-    Plato() {
-        setCodigo(0);
-        precioFijo = 0;
+    ColaSegura() {
+        siguiente = 0;
     }
 
-    void setDatos(int codigo, double nuevoPrecio) {
-        setCodigo(codigo);
-        precioFijo = nuevoPrecio;
+    // Deja un elemento al final de la cola.
+    void agregar(T elemento) {
+        // TODO 4: tres cajas agregan a la vez. Protege el push_back con el
+        // candado de la clase.
+        std::lock_guard<std::mutex> guardia(candado);
+        elementos.push_back(elemento);
     }
 
-    double precio() override {
-        return precioFijo;
-    }
-
-private:
-    double precioFijo;
-};
-
-// Un combo tiene una bebida y un plato, y cuesta la suma de los dos con un
-// 10% de descuento.
-class Combo : public Producto {
-public:
-    Combo(int codigo, Bebida nuevaBebida, Plato nuevoPlato) {
-        setCodigo(codigo);
-        // TODO 1: el combo tiene su bebida y su plato por composicion.
-        // Declara los dos atributos y guardalos aqui.
-        bebida = nuevaBebida;
-        plato = nuevoPlato;
-    }
-
-    double precio() override {
-        // TODO 1: la suma de los precios de la bebida y el plato, con un 10%
-        // de descuento. Delega en el precio de cada uno: no repitas sus
-        // calculos.
-        return (bebida.precio() + plato.precio()) * 0.9;
-    }
-private:
-    Bebida bebida;
-    Plato plato;
-};
-
-class Catalogo {
-public:
-    // Agrega el producto. Lanza std::invalid_argument("precio no positivo")
-    // si su precio es menor o igual a 0, y std::invalid_argument("codigo
-    // repetido") si ya hay uno con el mismo codigo. Si lanza, no agrega nada.
-    void agregar(std::unique_ptr<Producto> producto) {
-        // TODO 2: valida antes de guardar, con los dos mensajes de arriba.
-        // Un producto rechazado no puede quedar en el catalogo.
-        int codigo = producto->getCodigo();
-        if (producto->precio() <= 0) {
-            throw std::invalid_argument("precio no positivo");
-        }
-        if (productos.count(codigo) != 0) {
-            throw std::invalid_argument("codigo repetido");
-        }
-        productos[codigo] = std::move(producto);
-    }
-
-    // El precio del producto con ese codigo, o vacio si no esta.
-    std::optional<double> precioDe(int codigo) {
-        // TODO 2: sin crear una clave que no existia. El precio lo calcula
-        // cada producto: llamalo a traves de la base.
-        auto it = productos.find(codigo);
-        if (it == productos.end()) {
+    // Saca el elemento mas antiguo que no se haya sacado todavia, o
+    // std::nullopt si ya no quedan.
+    std::optional<T> tomar() {
+        // TODO 4: dos cocineros toman a la vez. Mirar si quedan elementos y
+        // avanzar siguiente tienen que pasar juntos, sin que otro hilo se
+        // meta en medio.
+        std::lock_guard<std::mutex> guardia(candado);
+        int total = elementos.size();
+        if (siguiente >= total) {
             return std::nullopt;
         }
-        return it->second->precio();
+        T elemento = elementos[siguiente];
+        siguiente++;
+        return elemento;
     }
 
-    int cantidad() {
-        return productos.size();
+    // Cuantos elementos quedan sin tomar.
+    int pendientes() {
+        std::lock_guard<std::mutex> guardia(candado);
+        int total = elementos.size();
+        return total - siguiente;
     }
 
 private:
-    std::map<int, std::unique_ptr<Producto>> productos;
+    std::vector<T> elementos;
+    int siguiente;
+    std::mutex candado;
+};
+
+class Inventario {
+public:
+    // Registra un producto con sus unidades iniciales.
+    void registrar(int producto, int unidades) {
+        std::lock_guard<std::mutex> guardia(candado);
+        stock[producto] = unidades;
+    }
+
+    // Descuenta la cantidad del producto si alcanza, y devuelve true. Si no
+    // alcanza, no descuenta nada y devuelve false. Lanza
+    // std::invalid_argument si el producto no existe o si la cantidad no es
+    // positiva.
+    bool descontar(int producto, int cantidad) {
+        // TODO 5: escribe descontar. Dos cocineros pueden descontar el mismo
+        // producto a la vez: preguntar si alcanza y restar son una sola
+        // seccion critica. Si lanzas una excepcion con el candado tomado,
+        // ¿quien lo suelta?
+        std::lock_guard<std::mutex> guardia(candado);
+        if (stock.count(producto) == 0 || cantidad <= 0) {
+            throw std::invalid_argument("pedido invalido");
+        }
+        if (stock[producto] < cantidad) {
+            return false;
+        }
+        stock[producto] -= cantidad;
+        return true;
+    }
+
+    // Unidades que quedan del producto (0 si no existe).
+    int unidades(int producto) {
+        std::lock_guard<std::mutex> guardia(candado);
+        if (stock.count(producto) == 0) {
+            return 0;
+        }
+        return stock[producto];
+    }
+
+private:
+    std::map<int, int> stock;
+    std::mutex candado;
+};
+
+class Estadisticas {
+public:
+    Estadisticas() {
+        // TODO 6: los tres contadores empiezan en 0.
+        despachados = 0;
+        sinStock = 0;
+        invalidos = 0;
+    }
+
+    void anotarDespachado() {
+        despachados++;
+    }
+
+    void anotarSinStock() {
+        sinStock++;
+    }
+
+    void anotarInvalido() {
+        invalidos++;
+    }
+
+    int getDespachados() {
+        return despachados;
+    }
+
+    int getSinStock() {
+        return sinStock;
+    }
+
+    int getInvalidos() {
+        return invalidos;
+    }
+
+private:
+    // TODO 6: los dos cocineros anotan a la vez, y cada anotacion es una
+    // sola operacion sobre un numero: cambia el tipo de los tres contadores
+    // para que no se pierda ninguna, sin usar un mutex.
+    std::atomic<int> despachados;
+    std::atomic<int> sinStock;
+    std::atomic<int> invalidos;
+};
+
+class RegistroDeVentas {
+public:
+    void anotar(Venta venta) {
+        // TODO 7: los dos cocineros anotan ventas a la vez.
+        std::lock_guard<std::mutex> guardia(candado);
+        ventas.push_back(venta);
+    }
+
+    // Una copia de todas las ventas anotadas hasta ahora.
+    std::vector<Venta> todas() {
+        std::lock_guard<std::mutex> guardia(candado);
+        return ventas;
+    }
+
+private:
+    std::vector<Venta> ventas;
+    std::mutex candado;
 };
