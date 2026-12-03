@@ -67,7 +67,7 @@ Mientras no completes los `TODO`, vas a ver advertencias de parámetro sin usar 
 
 Con el `TODO 3` listo y antes de tocar el `TODO 4`, corre el programa tres veces. Lo más probable es que termine con un error de memoria (`double free or corruption`, `Segmentation fault` o `malloc(): ...`). ¿Por qué un programa que nunca usa `new` ni `delete` puede romper la memoria?
 
-_(tu respuesta)_
+Porque el vector también reserva y libera memoria internamente. Si dos hilos hacen push_back al mismo tiempo sin un mutex, pueden modificar el vector mientras el otro hilo lo está usando. Esto genera un data race y puede corromper la memoria, aunque nosotros no usemos new ni delete directamente.
 
 Cuando tengas el `TODO 10`, compila en dos carpetas más, una con cada sanitizer:
 
@@ -117,14 +117,15 @@ Y `ctest`: las 15 pruebas pasan en las tres carpetas, sin ningún reporte de Add
 
 `Estadisticas` usa atomics y no un mutex. `Inventario` usa un mutex y no atomics. ¿Por qué no al revés? ¿Qué tendría que pasar con `descontar` para que un `std::atomic<int>` por producto alcanzara?
 
-_(tu respuesta)_
+En Estadisticas solo se incrementa un contador a la vez, por lo que un atomic es suficiente. En Inventario se necesita comprobar si hay stock y descontarlo sin que otro hilo intervenga entre esas dos operaciones. Para usar un atomic por producto, habría que hacer la comprobación y el decremento como una sola operación atómica, por ejemplo, con compare_exchange y un reintento si otro hilo modifica el stock. Además, el mapa tendría que estar completamente creado antes de iniciar los hilos y no modificarse después.
 
 Los dos cocineros consultan el `Catalogo` al mismo tiempo, y el `Catalogo` no tiene candado. ¿Por qué no hace falta? ¿Qué cambio en `main` lo haría necesario?
 
-_(tu respuesta)_
+Porque el catálogo se llena antes de iniciar los hilos y los cocineros solamente consultan los precios. No modifican los productos ni agregan otros nuevos. Si en main se permitiera agregar, eliminar o modificar productos mientras los cocineros trabajan, sería necesario proteger esos accesos con un mutex.
 
 ## Antes de la próxima sesión
 
 La próxima sesión es de Tópicos Avanzados: un repaso de todo el curso guiado por tus preguntas, sin lectura nueva. Trae por escrito dos preguntas: una sobre un tema del curso que todavía no te cierra, y una sobre algo de C++ que el curso no vio y te gustaría entender.
 
-_(tus dos preguntas)_
+1. ¿Cómo puedo identificar qué partes de un programa necesitan un mutex y evitar bloquear más código del necesario?
+2. ¿Cómo funcionan las corrutinas en C++ y en qué casos se utilizan en lugar de los hilos?

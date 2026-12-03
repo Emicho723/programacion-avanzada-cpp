@@ -16,22 +16,38 @@
 
 // La suma del total de todas las ventas.
 inline double totalVendido(std::vector<Venta> ventas) {
-    return 0;
+    return std::accumulate(ventas.begin(), ventas.end(), 0.0,
+        [](double suma, const Venta& venta) {
+            return suma + venta.total;
+        });
 }
 
 // La venta de mayor total, o vacio si no hay ventas.
 inline std::optional<Venta> ventaMayor(std::vector<Venta> ventas) {
-    return std::nullopt;
+    if (ventas.empty()) {
+        return std::nullopt;
+    }
+    auto mayor = std::max_element(ventas.begin(), ventas.end(),
+        [](const Venta& a, const Venta& b) {
+            return a.total < b.total;
+        });
+    return *mayor;
 }
 
 // Cuantas ventas tienen un total mayor que limite.
 inline int ventasSobre(std::vector<Venta> ventas, double limite) {
-    return 0;
+    return std::count_if(ventas.begin(), ventas.end(),
+        [limite](const Venta& venta) {
+            return venta.total > limite;
+        });
 }
 
 // Cuantas unidades de ese producto se vendieron en total.
 inline int unidadesVendidas(std::vector<Venta> ventas, int producto) {
-    return 0;
+    return std::accumulate(ventas.begin(), ventas.end(), 0,
+        [producto](int suma, const Venta& venta) {
+            return suma + (venta.producto == producto ? venta.cantidad : 0);
+        });
 }
 
 // true si ningun id de pedido aparece en dos ventas.
